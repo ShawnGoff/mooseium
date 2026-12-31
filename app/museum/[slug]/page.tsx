@@ -10,6 +10,12 @@ import { notFound } from "next/navigation";
 import { getAdapter } from "@/lib/museums";
 import MuseumClient from "../../lab/museum/MuseumClient";
 
+// Without this, Next renders dynamic segments on every request and never caches
+// them. An empty list means: build nothing up front, cache each page on first visit.
+export function generateStaticParams() {
+  return [];
+}
+
 function museumName(slug: string): string | null {
   const a = getAdapter(slug);
   return a ? a.displayName : null;

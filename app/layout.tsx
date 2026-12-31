@@ -4,10 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
-import AuthRefresh from "./components/AuthRefresh";
 import { safeJsonLd } from "@/lib/jsonld";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { createClient } from "@/lib/supabase/server";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
@@ -77,26 +74,14 @@ export const metadata: Metadata = {
   },
 };
 
-// The header reflects the signed-in user, so render the shell per request
-// rather than caching it statically.
-export const dynamic = "force-dynamic";
-
-export default async function RootLayout({
+// Keep this layout free of cookies() and headers(): it wraps every page, so
+// reading the session here would make the whole site uncacheable. The header
+// looks up the signed-in user in the browser instead.
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // The server's view of the current user, handed to AuthRefresh so the client
-  // can detect (and fix) a header/body auth desync.
-  let serverUid: string | null = null;
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    serverUid = user?.id ?? null;
-  }
-
   return (
     <html lang="en">
       <body>
@@ -107,7 +92,6 @@ export default async function RootLayout({
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
-        <AuthRefresh serverUid={serverUid} />
         <Header />
         <div id="main-content">{children}</div>
         <Footer />

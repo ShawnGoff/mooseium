@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { indexableArtworks } from "@/lib/artwork-galleries";
 import { listMuseums } from "@/lib/museums";
 
@@ -45,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isSupabaseConfigured()) return routes;
 
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
 
     // Public galleries, and the curators behind them. We join the owner's
     // username so we can list ONLY profiles that actually have public work —

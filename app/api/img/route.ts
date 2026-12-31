@@ -2,7 +2,7 @@
 // Same-origin image proxy so WebGL/3D can use museum images as textures even
 // when the museum CDN doesn't send CORS headers. Locked to known museum image
 // hosts so it can't be used as an open proxy (SSRF-safe), and only passes
-// through actual image responses. Cached a day.
+// through actual image responses. Cached a day in browsers, 30 days on the CDN.
 
 import { NextRequest, NextResponse } from "next/server";
 import { isAllowedMuseumImage, fetchAllowedImage } from "@/lib/museum-image";
@@ -43,8 +43,7 @@ export async function GET(req: NextRequest) {
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
         ...(withReferer ? { Referer: `${origin}/` } : {}),
-      },
-      86400
+      }
     );
 
   // Museum image URLs fail in a few predictable ways, so try progressively
@@ -96,7 +95,9 @@ export async function GET(req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": contentType,
-      "Cache-Control": "public, max-age=86400, immutable",
+      // s-maxage is what lets Vercel's CDN answer. With max-age alone, every new
+      // visitor ran this function once per image.
+      "Cache-Control": "public, max-age=86400, s-maxage=2592000, immutable",
       "Access-Control-Allow-Origin": "*",
     },
   });

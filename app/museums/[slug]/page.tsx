@@ -15,6 +15,12 @@ const SITE_URL =
 // Regenerate at most hourly; museum content is effectively static.
 export const revalidate = 3600;
 
+// Without this, Next renders dynamic segments on every request and never caches
+// them. An empty list means: build nothing up front, cache each page on first visit.
+export function generateStaticParams() {
+  return [];
+}
+
 // Subject-based rows shown for every museum.
 const CATEGORIES = [
   "Landscapes",
@@ -125,6 +131,10 @@ export default async function MuseumPage({
   const rows = (await Promise.all(jobs))
     .filter((r): r is FeedRow => r !== null)
     .sort((a, b) => rowOrder(a.key) - rowOrder(b.key));
+
+  // Every search failing means the museum's API is down. Throwing keeps the last
+  // good page in the cache rather than replacing it with an empty one.
+  if (rows.length === 0) throw new Error(`No results from ${museum.displayName}`);
 
   const jsonLd = {
     "@context": "https://schema.org",

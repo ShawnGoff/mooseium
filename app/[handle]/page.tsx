@@ -6,11 +6,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { safeJsonLd } from "@/lib/jsonld";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
+
+// Rendered per request so profile and gallery visibility changes show at once.
+export const dynamic = "force-dynamic";
 
 type ProfileRow = {
   id: string;
@@ -29,7 +32,7 @@ export async function generateMetadata({
   if (!decoded.startsWith("@") || !isSupabaseConfigured()) return {};
   const username = decoded.slice(1).toLowerCase();
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data: profile } = await supabase
     .from("profiles")
     .select("display_name, username, bio")
@@ -94,7 +97,7 @@ export default async function ProfilePage({
   const username = decoded.slice(1).toLowerCase();
 
   if (!isSupabaseConfigured()) notFound();
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: profile } = await supabase
     .from("profiles")

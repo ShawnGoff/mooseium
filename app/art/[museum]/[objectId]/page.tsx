@@ -21,8 +21,14 @@ import ShareButtons from "@/app/components/ShareButtons";
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
 
-// Museum records barely change; cache hard and refresh weekly.
-export const revalidate = 604800;
+// Museum records barely change, so refresh daily.
+export const revalidate = 86400;
+
+// Without this, Next renders dynamic segments on every request and never caches
+// them. An empty list means: build nothing up front, cache each page on first visit.
+export function generateStaticParams() {
+  return [];
+}
 
 const MUSEUM_NAMES: Record<string, string> = {
   met: "The Metropolitan Museum of Art",
@@ -44,8 +50,13 @@ async function load(
     const art = await adapter.getObject(objectId);
     const image = adapter.getImageUrl(art, 1200) || art.sourceImageUrl || "";
     return { art, image };
-  } catch {
-    return null;
+  } catch (err) {
+    // This page is cached, 404s included. Only treat the piece as missing when
+    // the museum says so; rethrow anything else (rate limit, outage), because
+    // errors aren't cached and the next visit tries again.
+    const message = err instanceof Error ? err.message : "";
+    if (/ (400|404|410|422)\b|not found/i.test(message)) return null;
+    throw err;
   }
 }
 

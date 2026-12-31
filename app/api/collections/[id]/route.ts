@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { revalidatePublicGalleries } from "@/lib/public-cache";
 
 export async function PATCH(
   req: Request,
@@ -61,6 +62,7 @@ export async function PATCH(
   if (error) {
     return NextResponse.json({ error: "Could not update." }, { status: 500 });
   }
+  if (patch.name) revalidatePublicGalleries();
   return NextResponse.json({ ok: true, ...patch });
 }
 
@@ -87,5 +89,6 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: "Could not delete." }, { status: 500 });
   }
+  revalidatePublicGalleries();
   return NextResponse.json({ ok: true });
 }

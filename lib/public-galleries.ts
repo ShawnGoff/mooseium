@@ -2,7 +2,7 @@
 // the client-side homepage feed) and the /galleries page (which server-renders
 // them so the links exist in the initial HTML and are crawlable).
 
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 export type PublicGallery = {
@@ -28,7 +28,7 @@ type Row = {
 
 export async function fetchPublicGalleries(limit = 12): Promise<PublicGallery[]> {
   if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("galleries")

@@ -6,7 +6,8 @@
 // visitors but stays noindex, which keeps crawl budget on real pages and avoids
 // looking like a thin scraper site.
 
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { PUBLIC_GALLERIES_TAG } from "@/lib/public-cache";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 export type ContainingGallery = { name: string; slug: string; curator?: string };
@@ -26,7 +27,10 @@ export async function galleriesContaining(
 ): Promise<ContainingGallery[]> {
   if (!isSupabaseConfigured()) return [];
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient({
+      revalidate: 86400,
+      tags: [PUBLIC_GALLERIES_TAG],
+    });
     const { data } = await supabase
       .from("placed_artworks")
       .select(
@@ -62,7 +66,7 @@ export async function indexableArtworks(): Promise<
 > {
   if (!isSupabaseConfigured()) return [];
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     const { data } = await supabase
       .from("placed_artworks")
       .select(

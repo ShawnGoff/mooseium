@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { revalidatePublicGalleries } from "@/lib/public-cache";
 
 function genSlug(): string {
   return globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 10);
@@ -59,5 +60,6 @@ export async function POST(
     return NextResponse.json({ error: "Could not update sharing." }, { status: 500 });
   }
 
+  revalidatePublicGalleries();
   return NextResponse.json({ ok: true, isPublic: makePublic, slug });
 }

@@ -3,14 +3,14 @@
 // block the preview. Next wires this to the route's og:image / twitter:image.
 
 import { ImageResponse } from "next/og";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { publicCache } from "@/lib/http-cache";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { toDataUrl } from "@/lib/og-image";
 
 export const alt = "A curator on Mooseium";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const revalidate = 3600;
 
 const CINZEL_WOFF =
   "https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5.2.8/files/cinzel-latin-600-normal.woff";
@@ -38,10 +38,11 @@ export default async function Image({
   let galleryCount = 0;
   let pieceCount = 0;
   const imageUrls: string[] = [];
+  let found = false;
 
   if (decoded.startsWith("@") && isSupabaseConfigured()) {
     try {
-      const supabase = await createClient();
+      const supabase = createPublicClient();
       const { data: profile } = await supabase
         .from("profiles")
         .select("id, display_name, username, bio")
@@ -54,6 +55,7 @@ export default async function Image({
         }>();
 
       if (profile) {
+        found = true;
         name = profile.display_name || `@${profile.username}`;
         atHandle = profile.username ? `@${profile.username}` : "";
         bio = profile.bio || "";
@@ -177,6 +179,12 @@ export default async function Image({
         </div>
       </div>
     ),
-    { ...size, ...(fonts ? { fonts } : {}) }
+    {
+      ...size,
+      ...(fonts ? { fonts } : {}),
+      // Drawing this card is expensive, so let the CDN keep it for an hour. The
+      // fallback card isn't kept, in case the lookup only failed momentarily.
+      headers: found ? publicCache(3600, 3600) : { "Cache-Control": "no-store" },
+    }
   );
 }
